@@ -17,6 +17,10 @@ extension AppDelegate: NSMenuDelegate {
         menu.removeAllItems()
         let trigger = Preferences.trigger
 
+        if let update = updater.updateItem(target: self, action: #selector(installUpdate)) {
+            menu.addItem(update)
+            menu.addItem(.separator())
+        }
         menu.addItem(action("Open Launcher", #selector(openLauncher)))
         menu.addItem(.separator())
 
@@ -35,6 +39,7 @@ extension AppDelegate: NSMenuDelegate {
         let login = action("Open at Login", #selector(toggleLoginItem))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
+        menu.addItem(updater.settingItem(target: self, action: #selector(toggleUpdateCheck)))
         menu.addItem(action("Forget Learned Picks (\(memory.picks.count))…", #selector(forgetPicks)))
         menu.addItem(.separator())
         menu.addItem(action("Quit Caps Canaveral", #selector(quit), key: "q"))
@@ -64,6 +69,16 @@ extension AppDelegate: NSMenuDelegate {
         guard let raw = sender.representedObject as? String, let trigger = Trigger(rawValue: raw) else { return }
         Preferences.trigger = trigger
         setUpHotKeys()
+    }
+
+    @objc private func installUpdate() {
+        updater.install { reason in
+            AppDelegate.showAlert("Caps Canaveral could not update itself", reason + "\n\nThe release page opens instead.")
+        }
+    }
+
+    @objc private func toggleUpdateCheck() {
+        updater.toggleSetting()
     }
 
     @objc private func openKeyboardSettings() {

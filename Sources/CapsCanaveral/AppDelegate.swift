@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var apps: [AppEntry] = []
     let launcher = LauncherController()
     let remapper = CapsLockRemapper()
+    let updater = Updater()
     var hotKeys: HotKeyCenter?
     var refusedKeys: [HotKey] = []
     var remapProblem: String?
@@ -40,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startWatchdog()
         watchKeyboardsAndWake()
         handleTerminationSignals()
+        updater.start()
 
         if let loadProblem {
             DispatchQueue.main.async { AppDelegate.showAlert(loadProblem.title, loadProblem.message) }

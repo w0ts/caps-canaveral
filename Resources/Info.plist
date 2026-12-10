@@ -8,6 +8,8 @@
 	<string>Caps Canaveral</string>
 	<key>CFBundleExecutable</key>
 	<string>CapsCanaveral</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.w0ts.caps-canaveral</string>
 	<key>CFBundleInfoDictionaryVersion</key>

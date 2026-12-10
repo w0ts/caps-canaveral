@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  What the hardened runtime lets the app do (packaging/macos/sign.sh): nothing extra. Caps Canaveral is not
+  sandboxed; it runs /usr/bin/hidutil and /bin/sh, reads the Applications folders and opens apps, none of which
+  needs an entitlement.
+-->
+<plist version="1.0">
+<dict/>
+</plist>

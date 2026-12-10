@@ -1,22 +1,14 @@
 #!/bin/bash
-# Builds Caps Canaveral (release), wraps it in an .app, signs it ad hoc and installs it to ~/Applications.
+# Local development build: builds Caps Canaveral for this Mac, signs it ad hoc, installs it to ~/Applications and
+# relaunches it. Releases (universal, Developer ID, notarized, DMG) come from scripts/package.sh.
 # Usage: ./build.sh             build + install + (re)launch
 #        ./build.sh --no-launch build + install only
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP_NAME="Caps Canaveral"
 EXECUTABLE="CapsCanaveral"
-APP_SRC="build/$APP_NAME.app"
-APP_DST="$HOME/Applications/$APP_NAME.app"
-
-swift build -c release --quiet
-BIN_DIR="$(swift build -c release --show-bin-path)"
-
-rm -rf "$APP_SRC"
-mkdir -p "$APP_SRC/Contents/MacOS" "$APP_SRC/Contents/Resources"
-cp "$BIN_DIR/$EXECUTABLE" "$APP_SRC/Contents/MacOS/$EXECUTABLE"
-cp Resources/Info.plist "$APP_SRC/Contents/Info.plist"
+APP_SRC="$(scripts/make-app.sh build | tail -1)"
+APP_DST="$HOME/Applications/$(basename "$APP_SRC")"
 codesign --force --sign - --timestamp=none "$APP_SRC" >/dev/null
 
 mkdir -p "$HOME/Applications"

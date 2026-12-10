@@ -76,10 +76,14 @@ kbd { font: .85em ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5
 
   <section>
     <h2>Install</h2>
-    <p>macOS 26 or later, with Xcode (or its command line tools with Swift 6.2). In Terminal:</p>
-    <pre><code>git clone https://github.com/w0ts/caps-canaveral.git
-cd caps-canaveral && ./build.sh</code></pre>
-    <p>This builds the app, installs it to <code>~/Applications</code> and starts it: a rocket appears in the menu bar. Pick <b>Open at Login</b> in its menu to keep it.</p>
+    <p>macOS 26 or later, Apple silicon or Intel.</p>
+    <ol>
+      <li><a href="https://github.com/w0ts/caps-canaveral/releases/latest">Download the latest <b>Caps-Canaveral</b> .dmg</a>.</li>
+      <li>Open it and drag <b>Caps Canaveral</b> into <b>Applications</b>.</li>
+      <li>Open it from Applications: a rocket appears in the menu bar. Press <kbd>Caps Lock</kbd>.</li>
+      <li>Pick <b>Open at Login</b> in the rocket's menu to keep it running.</li>
+    </ol>
+    <p>The app is signed and notarized by Apple. It updates itself: when a new version is out, <b>Update to Caps Canaveral …</b> appears at the top of its menu. <b>Check for Updates</b> in the same menu turns that off.</p>
   </section>
 
   <section>
@@ -89,7 +93,7 @@ cd caps-canaveral && ./build.sh</code></pre>
       <li><b>Using ⌘ Space?</b> Turn Spotlight's own shortcut off first: System Settings › Keyboard › Keyboard Shortcuts › Spotlight. The menu warns while Spotlight still has it.</li>
       <li><b>Other key remaps are left alone.</b> If another tool already remaps keys with <code>hidutil</code>, Caps Canaveral does not touch them, and says so in its menu.</li>
       <li><b>Caps Lock always comes back</b> when the app quits, and even if it crashes.</li>
-      <li><b>Nothing leaves your Mac.</b> Your picks are a small file: <code>~/Library/Application Support/Caps Canaveral/picks.json</code>. <b>Forget Learned Picks</b> in the menu clears it.</li>
+      <li><b>Your picks stay on your Mac.</b> They are a small file: <code>~/Library/Application Support/Caps Canaveral/picks.json</code>. <b>Forget Learned Picks</b> in the menu clears it. The only thing the app asks the internet is GitHub, for the latest version number.</li>
     </ul>
   </section>
 

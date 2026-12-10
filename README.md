@@ -36,14 +36,30 @@ An ultra-light app launcher for macOS. Press **Caps Lock**, type a few letters, 
   permission is needed.
 - Learned picks are a small JSON file: `~/Library/Application Support/Caps Canaveral/picks.json`.
 
+## Install
+
+Download the `.dmg` from the [latest release](https://github.com/w0ts/caps-canaveral/releases/latest), drag the app
+into Applications, open it. It updates itself from GitHub releases (menu: **Update to …**, **Check for Updates**).
+
 ## Build
 
 Needs macOS 26 and Xcode (Swift 6.2+).
 
 ```bash
-swift test       # matching and memory logic
-./build.sh       # release build, installs to ~/Applications and launches
+swift test            # matching, memory, key mapping, update-check logic
+./build.sh            # this Mac only, signed ad hoc: installs to ~/Applications and relaunches
+scripts/package.sh    # universal release: signed app, .dmg and .zip in dist/ (see the script for its env)
 ```
+
+## Release
+
+Set `CFBundleShortVersionString` in `Resources/Info.plist`, commit, then push a tag `vX.Y.Z` with the same
+version. `.github/workflows/release.yml` builds, signs with the Developer ID, notarizes, and publishes the `.dmg`
+(for people) and the `.zip` (for the app's updater) with their `.sha256` files. It needs the repository secrets
+listed at the top of the workflow (the same ones as Claude Voice and Fades).
+
+The app icon and the disk image background are drawn by `packaging/macos/icon/make-icon.sh` and
+`packaging/macos/dmg/render-background.swift`; their outputs are committed.
 
 ## License
 

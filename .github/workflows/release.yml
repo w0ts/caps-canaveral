@@ -1,0 +1,90 @@
+name: Release
+
+# A tag vX.Y.Z (matching CFBundleShortVersionString in Resources/Info.plist) builds the universal app, signs it
+# with the Developer ID, notarizes the app and the disk image, and publishes both (plus .sha256 files) as a
+# GitHub Release. The app's updater installs the zip; people download the .dmg.
+#
+# Secrets (set them with `gh secret set NAME`; the same ones as Claude Voice and Fades):
+#   MACOS_CERTIFICATE_P12   base64 of the .p12 holding "Developer ID Application" + its private key
+#   MACOS_CERTIFICATE_PWD   the .p12 password
+#   DEVELOPER_ID_APP        "Developer ID Application: Name (TEAMID)"
+#   NOTARY_APPLE_ID         Apple ID used for notarization
+#   NOTARY_TEAM_ID          TEAMID
+#   NOTARY_PASSWORD         an app-specific password for that Apple ID
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CREATE_DMG_VERSION: 1.3.0
+  CREATE_DMG_SHA256: c50d2bc97c3d6292642bac55f530d247eaf4bf65ee605f26b4caf339383e381c
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tools
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Tests
+        run: swift test
+
+      - name: create-dmg
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TOOL_CACHE/create-dmg-$CREATE_DMG_VERSION"
+          if [ ! -x "$dir/create-dmg" ]; then
+            archive="$RUNNER_TEMP/create-dmg.tar.gz"
+            curl -fsSL -o "$archive" "https://github.com/create-dmg/create-dmg/archive/refs/tags/v$CREATE_DMG_VERSION.tar.gz"
+            echo "$CREATE_DMG_SHA256  $archive" | shasum -a 256 -c -
+            mkdir -p "$dir"
+            tar -xzf "$archive" -C "$dir" --strip-components 1
+          fi
+          echo "CREATE_DMG=$dir/create-dmg" >> "$GITHUB_ENV"
+
+      - name: Signing keychain
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+        run: packaging/macos/keychain.sh import >> "$GITHUB_ENV"
+
+      - name: Build, sign, notarize, package
+        env:
+          DEVELOPER_ID_APP: ${{ secrets.DEVELOPER_ID_APP }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [ -n "$DEVELOPER_ID_APP" ] || { echo "DEVELOPER_ID_APP secret is not set" >&2; exit 1; }
+          [ -n "$NOTARY_PASSWORD" ] || { echo "NOTARY_* secrets are not set" >&2; exit 1; }
+          scripts/package.sh
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Caps Canaveral ${TAG#v}" --generate-notes
+          fi
+          gh release upload "$TAG" dist/*.dmg dist/*.zip dist/*.sha256 --clobber
+
+      - name: Remove the signing keychain
+        if: always()
+        run: packaging/macos/keychain.sh remove
