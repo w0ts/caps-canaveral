@@ -39,7 +39,7 @@ kbd { font: .85em ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5
 
   <section>
     <h2>Press Caps Lock, type, go</h2>
-    <p>Caps Canaveral is a tiny app launcher for macOS. Press <kbd>Caps Lock</kbd>, type a few letters of an app's name, press <span style="white-space:nowrap"><kbd>Return</kbd>.</span> It only knows apps, so it is instant, and it remembers what you picked: the same letters next time bring the same app up first, already selected. Free (MIT licence).</p>
+    <p>Caps Canaveral is a tiny app launcher for macOS. Hold <kbd>Caps Lock</kbd>, type a few letters of an app's name, let go: the app opens. Or tap <kbd>Caps Lock</kbd>, type, press <span style="white-space:nowrap"><kbd>Return</kbd>.</span> It only knows apps and System Settings, so it is instant, and it remembers what you picked: the same letters next time bring the same app up first, already selected. Free (MIT licence).</p>
 
     <div class="launcher" role="img" aria-label="Illustration of the launcher: 'te' typed, Terminal first and selected because it was picked for 'te' before, then TextEdit and System Settings">
       <div class="field">te<span class="caret"></span></div>
@@ -55,7 +55,8 @@ kbd { font: .85em ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5
   <section>
     <h2>What it does</h2>
     <ul>
-      <li><b>Apps only.</b> No files, no web results, no calculator: just the apps in <code>/Applications</code>, <code>/System/Applications</code>, <code>~/Applications</code> and their folders, plus Finder.</li>
+      <li><b>Apps and System Settings only.</b> No files, no web results, no calculator: just the apps in <code>/Applications</code>, <code>/System/Applications</code>, <code>~/Applications</code> and their folders, plus Finder, and the System Settings panes: "priv" opens Privacy &amp; Security.</li>
+      <li><b>Fast mode.</b> Hold <kbd>Caps Lock</kbd>, type, let go: no Return needed. <kbd>Esc</kbd> cancels. It can be switched off in the menu.</li>
       <li><b>It learns.</b> The app you open after typing some letters is remembered for exactly those letters and comes first next time, pre-selected. The last pick wins.</li>
       <li><b>Short picks carry over.</b> Picked Slack for "s"? "sl" still shows Slack first. Only when the app still clearly matches: a pick for "m" (Messages) does not hide Maps when you type "mas".</li>
       <li><b>Forgiving search.</b> Start of the name, start of any word ("code" finds Visual Studio Code), initials ("vsc"), or letters in order.</li>
@@ -67,7 +68,8 @@ kbd { font: .85em ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5
   <section>
     <h2>Keys</h2>
     <ul>
-      <li><kbd>Caps Lock</kbd> opens and closes the launcher.</li>
+      <li>Hold <kbd>Caps Lock</kbd>, type, let go: opens the selected entry at once.</li>
+      <li>A tap on <kbd>Caps Lock</kbd> opens and closes the launcher.</li>
       <li><kbd>↓</kbd> <kbd>↑</kbd> or <kbd>Tab</kbd> move the selection.</li>
       <li><kbd>Return</kbd> or a click opens the app.</li>
       <li><kbd>Esc</kbd> or a click elsewhere closes it.</li>
