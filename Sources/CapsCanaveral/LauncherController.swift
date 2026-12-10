@@ -71,9 +71,9 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
         background.material = .popover
         background.state = .active
         background.blendingMode = .behindWindow
-        background.wantsLayer = true
-        background.layer?.cornerRadius = Layout.cornerRadius
-        background.layer?.masksToBounds = true
+        // The mask (not a layer corner radius) is what clips a behind-window blur and gives the window, and
+        // so its shadow, the rounded shape; a layer radius leaves square, lighter corners.
+        background.maskImage = Self.roundedMask(radius: Layout.cornerRadius)
 
         let content = FlippedView()
         content.autoresizingMask = [.width, .height]
@@ -146,6 +146,7 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
         frame.size = NSSize(width: Layout.width, height: height)
         if let top { frame.origin.y = top - height }
         panel.setFrame(frame, display: true)
+        panel.invalidateShadow()
 
         let fieldTextHeight: CGFloat = 34
         field.frame = NSRect(
@@ -162,6 +163,19 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
                 height: Layout.rowHeight
             )
         }
+    }
+
+    /// A rounded rectangle that stretches from its centre, so one small image masks any window size.
+    private static func roundedMask(radius: CGFloat) -> NSImage {
+        let edge = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
     }
 
     /// Centered on the screen under the mouse, in its upper part, like Spotlight.
