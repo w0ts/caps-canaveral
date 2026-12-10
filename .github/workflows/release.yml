@@ -5,7 +5,7 @@ name: Release
 # publishes both (plus .sha256 files) as a GitHub Release. The app's updater installs the zip; people download
 # the .dmg.
 #
-# Secrets (set them with `gh secret set NAME`; the same ones as Claude Voice and Fades):
+# Secrets: the w0ts org secrets, set once for every repo by macos/set-signing-secrets.sh in github-runners:
 #   MACOS_CERTIFICATE_P12   base64 of the .p12 holding "Developer ID Application" + its private key
 #   MACOS_CERTIFICATE_PWD   the .p12 password
 #   DEVELOPER_ID_APP        "Developer ID Application: Name (TEAMID)"
