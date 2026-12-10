@@ -34,6 +34,9 @@ extension AppDelegate: NSMenuDelegate {
         for warning in warnings(for: trigger) {
             menu.addItem(warning)
         }
+        let fast = action("Fast Mode: Hold Caps Lock, Type, Let Go", #selector(toggleFastMode))
+        fast.state = Preferences.fastMode ? .on : .off
+        menu.addItem(fast)
         menu.addItem(.separator())
 
         let login = action("Open at Login", #selector(toggleLoginItem))
@@ -79,6 +82,10 @@ extension AppDelegate: NSMenuDelegate {
 
     @objc private func toggleUpdateCheck() {
         updater.toggleSetting()
+    }
+
+    @objc private func toggleFastMode() {
+        Preferences.fastMode.toggle()
     }
 
     @objc private func openKeyboardSettings() {

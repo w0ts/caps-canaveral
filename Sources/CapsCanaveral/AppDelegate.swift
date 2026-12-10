@@ -16,6 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var deviceWatcher: DeviceWatcher?
     private var signalSources: [DispatchSourceSignal] = []
     private var isScanning = false
+    /// System Settings panes; they do not change while the app runs, so they are listed once at launch.
+    private var settingsPanes: [AppEntry] = []
+    /// Fast mode: whether the latest Caps Lock press is the one that opened the launcher.
+    private var capsLockPressOpenedLauncher = false
     /// False when an unreadable picks file could not be moved aside: saving would overwrite it.
     private var memoryWritable = true
     private var saveFailureShown = false
@@ -28,7 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainMenu.install()
 
         let loadProblem = loadMemory()
-        apps = AppIndex.scan()
+        settingsPanes = SettingsIndex.scan()
+        apps = AppIndex.scan() + settingsPanes
         memory = memory.pruning(keeping: Set(memory.knownPaths.filter { FileManager.default.fileExists(atPath: $0) }))
 
         launcher.apps = { [unowned self] in apps }
@@ -76,6 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func open(_ app: AppEntry, typed: String) {
         memory = memory.recording(query: typed, path: app.path, at: Date())
         saveMemory()
+        if let address = app.openURL {
+            openAddress(address, name: app.name)
+            return
+        }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         let path = app.path
@@ -89,15 +98,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// A System Settings pane (or anything else opened by address, not as an app bundle).
+    private func openAddress(_ address: String, name: String) {
+        guard let url = URL(string: address), NSWorkspace.shared.open(url) else {
+            Log.app.error("opening \(address, privacy: .public) failed")
+            AppDelegate.showAlert("Could not open \(name)", "macOS refused the address \(address).")
+            return
+        }
+    }
+
     /// Picks up apps installed or removed since the last look; the list in use stays until the scan ends.
     private func rescanInBackground() {
         guard !isScanning else { return }
         isScanning = true
         Task.detached(priority: .userInitiated) {
-            let scanned = AppIndex.scan()
+            let scannedApps = AppIndex.scan()
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 isScanning = false
+                let scanned = scannedApps + settingsPanes
                 guard scanned != apps else { return }
                 apps = scanned
                 launcher.refreshIfVisible()
@@ -110,7 +129,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func setUpHotKeys() {
         if hotKeys == nil {
             do {
-                hotKeys = try HotKeyCenter { [weak self] in self?.toggleLauncher() }
+                hotKeys = try HotKeyCenter(
+                    onPress: { [weak self] key in self?.hotKeyPressed(key) },
+                    onRelease: { [weak self] key in self?.hotKeyReleased(key) }
+                )
             } catch {
                 Log.app.error("\(String(describing: error), privacy: .public)")
                 AppDelegate.showAlert("Caps Canaveral cannot listen to keys", String(describing: error))
@@ -118,6 +140,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         refusedKeys = hotKeys?.set(Preferences.trigger.hotKeys) ?? []
+    }
+
+    private func hotKeyPressed(_ key: HotKey) {
+        Log.app.debug("hot key down: \(key.title, privacy: .public)")
+        // A held hot key does not repeat (measured 2026-12-10: one "down" for a 1.6 s hold), so every press
+        // toggles; nothing here depends on having seen the previous release.
+        if key == .capsLock { capsLockPressOpenedLauncher = !launcher.isVisible }
+        toggleLauncher()
+    }
+
+    /// Fast mode: Caps Lock held while typing, then let go, opens the selection. A short tap (nothing typed
+    /// yet) leaves the launcher open for Return, and Esc during the hold has already closed it.
+    private func hotKeyReleased(_ key: HotKey) {
+        Log.app.debug("hot key up: \(key.title, privacy: .public)")
+        guard key == .capsLock else { return }
+        guard Preferences.fastMode, capsLockPressOpenedLauncher, launcher.isVisible else { return }
+        capsLockPressOpenedLauncher = false
+        launcher.openSelectionIfTyped()
     }
 
     func applyRemap() {

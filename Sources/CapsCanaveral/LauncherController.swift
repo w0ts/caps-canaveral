@@ -53,6 +53,17 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
         panel.orderOut(nil)
     }
 
+    /// Opens the selected result when something was typed and matched (fast mode, on Caps Lock release).
+    /// Returns false, leaving the launcher open, when there is nothing to open yet.
+    @discardableResult
+    func openSelectionIfTyped() -> Bool {
+        guard isVisible, !field.stringValue.trimmingCharacters(in: .whitespaces).isEmpty,
+              results.indices.contains(selection)
+        else { return false }
+        open(at: selection)
+        return true
+    }
+
     /// Re-ranks with the latest app list (after a rescan) while the panel is open.
     func refreshIfVisible() {
         guard isVisible else { return }

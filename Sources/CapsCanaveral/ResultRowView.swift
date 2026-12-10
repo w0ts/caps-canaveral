@@ -32,7 +32,7 @@ final class ResultRowView: FlippedView {
         iconView.image = NSWorkspace.shared.icon(forFile: app.path)
         nameLabel.stringValue = app.name
         let folder = (app.path as NSString).deletingLastPathComponent
-        folderLabel.stringValue = (folder as NSString).abbreviatingWithTildeInPath
+        folderLabel.stringValue = app.detail ?? (folder as NSString).abbreviatingWithTildeInPath
         needsLayout = true
     }
 

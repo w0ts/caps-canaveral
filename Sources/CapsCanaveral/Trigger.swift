@@ -41,6 +41,14 @@ enum Trigger: String, CaseIterable, Sendable {
 enum Preferences {
     private static let triggerKey = "trigger"
 
+    private static let fastModeKey = "fastMode"
+
+    /// Hold Caps Lock, type, let go: the selection opens without Return. On unless the User switched it off.
+    static var fastMode: Bool {
+        get { UserDefaults.standard.object(forKey: fastModeKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: fastModeKey) }
+    }
+
     static var trigger: Trigger {
         get { UserDefaults.standard.string(forKey: triggerKey).flatMap(Trigger.init(rawValue:)) ?? .capsLock }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: triggerKey) }
