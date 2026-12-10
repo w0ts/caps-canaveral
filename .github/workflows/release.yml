@@ -1,8 +1,9 @@
 name: Release
 
-# A tag vX.Y.Z (matching CFBundleShortVersionString in Resources/Info.plist) builds the universal app, signs it
-# with the Developer ID, notarizes the app and the disk image, and publishes both (plus .sha256 files) as a
-# GitHub Release. The app's updater installs the zip; people download the .dmg.
+# A tag vX.Y.Z (matching CFBundleShortVersionString in Resources/Info.plist) builds the universal app on the
+# User's Mac (self-hosted runner), signs it with the Developer ID, notarizes the app and the disk image, and
+# publishes both (plus .sha256 files) as a GitHub Release. The app's updater installs the zip; people download
+# the .dmg.
 #
 # Secrets (set them with `gh secret set NAME`; the same ones as Claude Voice and Fades):
 #   MACOS_CERTIFICATE_P12   base64 of the .p12 holding "Developer ID Application" + its private key
@@ -29,18 +30,23 @@ env:
 
 jobs:
   release:
-    runs-on: macos-26
+    # The w0ts org's runner on the User's Mac (github-runners repo: labels self-hosted, macOS, ARM64), as for
+    # Fades: create-dmg lays the window out through Finder in its logged-in session, and the Developer ID
+    # certificate goes into a throwaway keychain there. Forks build on a GitHub-hosted Mac instead.
+    runs-on: ${{ github.repository_owner == 'w0ts' && fromJSON('["self-hosted","macOS"]') || 'macos-26' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
+      # Someone works on that Mac: lowest priority, half the cores.
       - name: Tools
         run: |
           xcodebuild -version
           swift --version
+          echo "JOBS=$(( $(sysctl -n hw.ncpu) / 2 ))" >> "$GITHUB_ENV"
 
       - name: Tests
-        run: swift test
+        run: nice -n 19 swift test -j "$JOBS"
 
       - name: create-dmg
         run: |
@@ -72,7 +78,7 @@ jobs:
           set -euo pipefail
           [ -n "$DEVELOPER_ID_APP" ] || { echo "DEVELOPER_ID_APP secret is not set" >&2; exit 1; }
           [ -n "$NOTARY_PASSWORD" ] || { echo "NOTARY_* secrets are not set" >&2; exit 1; }
-          scripts/package.sh
+          nice -n 19 scripts/package.sh
 
       - name: Publish the GitHub Release
         env:

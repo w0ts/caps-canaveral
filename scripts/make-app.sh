@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.."
 OUT="$1"
 ARCH_ARGS=()
 [ "${2:-}" = "--universal" ] && ARCH_ARGS=(--arch arm64 --arch x86_64)
+# JOBS caps the compiler's parallelism (the release workflow sets half the cores of the shared Mac).
+[ -n "${JOBS:-}" ] && ARCH_ARGS+=(-j "$JOBS")
 
 swift build -c release --quiet ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"}
 BIN_DIR="$(swift build -c release --show-bin-path ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"})"
