@@ -28,6 +28,11 @@ ditto "$APP_SRC" "$APP_DST"
 echo "installed: $APP_DST"
 
 if [ "${1:-}" != "--no-launch" ]; then
-  open "$APP_DST"
+  # Right after the old copy quits, LaunchServices can still refuse the open (-600): retry for a few seconds.
+  for attempt in $(seq 1 10); do
+    open "$APP_DST" 2>/dev/null && break
+    [ "$attempt" = 10 ] && { echo "could not launch $APP_DST" >&2; exit 1; }
+    sleep 0.5
+  done
   echo "launched: press Caps Lock."
 fi

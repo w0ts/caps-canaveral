@@ -6,10 +6,7 @@ import ServiceManagement
 extension AppDelegate: NSMenuDelegate {
     func setUpStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = NSImage(systemSymbolName: "airplane.departure", accessibilityDescription: "Caps Canaveral")
-            ?? NSImage(systemSymbolName: "capslock", accessibilityDescription: "Caps Canaveral")
-        image?.isTemplate = true
-        item.button?.image = image
+        item.button?.image = RocketIcon.image()
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
