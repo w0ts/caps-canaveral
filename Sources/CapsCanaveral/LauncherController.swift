@@ -1,0 +1,208 @@
+import AppKit
+import CapsCanaveralCore
+
+/// The Spotlight-like window: a text field and the ranked list below it. The first row (the remembered pick
+/// when there is one) is always pre-selected.
+@MainActor
+final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate {
+    private enum Layout {
+        static let width: CGFloat = 680
+        static let fieldHeight: CGFloat = 60
+        static let rowHeight: CGFloat = 44
+        static let maxRows = 8
+        static let inset: CGFloat = 8
+        static let cornerRadius: CGFloat = 16
+        static let topFraction: CGFloat = 0.22
+    }
+
+    private let panel = LauncherPanel()
+    private let field = NSTextField()
+    private let separator = NSBox()
+    private let rows: [ResultRowView]
+    private var results: [AppEntry] = []
+    private var selection = 0
+
+    /// Current app list and memory, read on every keystroke.
+    var apps: () -> [AppEntry] = { [] }
+    var memory: () -> PickMemory = { PickMemory() }
+    /// Called when the User opens an app; the String is what they had typed.
+    var onOpen: (AppEntry, String) -> Void = { _, _ in }
+
+    override init() {
+        rows = (0 ..< Layout.maxRows).map { _ in ResultRowView(frame: .zero) }
+        super.init()
+        buildContent()
+        panel.delegate = self
+    }
+
+    var isVisible: Bool { panel.isVisible }
+
+    func toggle() {
+        isVisible ? hide() : show()
+    }
+
+    func show() {
+        field.stringValue = ""
+        refresh()
+        position()
+        panel.makeKeyAndOrderFront(nil)
+        panel.makeFirstResponder(field)
+    }
+
+    func hide() {
+        panel.orderOut(nil)
+    }
+
+    /// Re-ranks with the latest app list (after a rescan) while the panel is open.
+    func refreshIfVisible() {
+        guard isVisible else { return }
+        let selectedPath = results.indices.contains(selection) ? results[selection].path : nil
+        refresh()
+        if let selectedPath, let index = results.firstIndex(where: { $0.path == selectedPath }) {
+            selection = index
+            updateSelection()
+        }
+    }
+
+    // MARK: - Building
+
+    private func buildContent() {
+        let background = NSVisualEffectView()
+        background.material = .popover
+        background.state = .active
+        background.blendingMode = .behindWindow
+        background.wantsLayer = true
+        background.layer?.cornerRadius = Layout.cornerRadius
+        background.layer?.masksToBounds = true
+
+        let content = FlippedView()
+        content.autoresizingMask = [.width, .height]
+        background.addSubview(content)
+
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.font = .systemFont(ofSize: 26, weight: .light)
+        field.placeholderString = "Launch an app"
+        field.cell?.usesSingleLineMode = true
+        field.cell?.lineBreakMode = .byClipping
+        field.delegate = self
+
+        separator.boxType = .separator
+
+        content.addSubview(field)
+        content.addSubview(separator)
+        for (index, row) in rows.enumerated() {
+            row.onClick = { [weak self] in self?.open(at: index) }
+            content.addSubview(row)
+        }
+        panel.contentView = background
+    }
+
+    // MARK: - Results
+
+    private func refresh() {
+        results = Ranker.rank(query: field.stringValue, apps: apps(), memory: memory(), limit: Layout.maxRows)
+        selection = 0
+        for (index, row) in rows.enumerated() {
+            row.isHidden = index >= results.count
+            if index < results.count { row.show(results[index]) }
+        }
+        updateSelection()
+        layoutContent()
+    }
+
+    private func updateSelection() {
+        for (index, row) in rows.enumerated() {
+            row.isSelected = index == selection && index < results.count
+        }
+    }
+
+    private func moveSelection(by delta: Int) {
+        guard !results.isEmpty else { return }
+        selection = (selection + delta + results.count) % results.count
+        updateSelection()
+    }
+
+    private func open(at index: Int) {
+        guard results.indices.contains(index) else { return }
+        let app = results[index]
+        let typed = field.stringValue
+        hide()
+        onOpen(app, typed)
+    }
+
+    // MARK: - Layout
+
+    private func contentHeight() -> CGFloat {
+        guard !results.isEmpty else { return Layout.fieldHeight }
+        return Layout.fieldHeight + 1 + Layout.inset * 2 + CGFloat(results.count) * Layout.rowHeight
+    }
+
+    private func layoutContent() {
+        let height = contentHeight()
+        let top = panel.isVisible ? panel.frame.maxY : nil
+        var frame = panel.frame
+        frame.size = NSSize(width: Layout.width, height: height)
+        if let top { frame.origin.y = top - height }
+        panel.setFrame(frame, display: true)
+
+        let fieldTextHeight: CGFloat = 34
+        field.frame = NSRect(
+            x: 18, y: (Layout.fieldHeight - fieldTextHeight) / 2,
+            width: Layout.width - 36, height: fieldTextHeight
+        )
+        separator.isHidden = results.isEmpty
+        separator.frame = NSRect(x: 0, y: Layout.fieldHeight, width: Layout.width, height: 1)
+        for (index, row) in rows.enumerated() {
+            row.frame = NSRect(
+                x: Layout.inset,
+                y: Layout.fieldHeight + 1 + Layout.inset + CGFloat(index) * Layout.rowHeight,
+                width: Layout.width - Layout.inset * 2,
+                height: Layout.rowHeight
+            )
+        }
+    }
+
+    /// Centered on the screen under the mouse, in its upper part, like Spotlight.
+    private func position() {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
+        else { return }
+        let visible = screen.visibleFrame
+        let height = contentHeight()
+        let top = visible.maxY - visible.height * Layout.topFraction
+        panel.setFrame(
+            NSRect(x: visible.midX - Layout.width / 2, y: top - height, width: Layout.width, height: height),
+            display: false
+        )
+    }
+
+    // MARK: - NSTextFieldDelegate
+
+    func controlTextDidChange(_ notification: Notification) {
+        refresh()
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.insertTab(_:)):
+            moveSelection(by: 1)
+        case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.insertBacktab(_:)):
+            moveSelection(by: -1)
+        case #selector(NSResponder.insertNewline(_:)):
+            open(at: selection)
+        case #selector(NSResponder.cancelOperation(_:)):
+            hide()
+        default:
+            return false
+        }
+        return true
+    }
+
+    // MARK: - NSWindowDelegate
+
+    func windowDidResignKey(_ notification: Notification) {
+        hide()
+    }
+}
