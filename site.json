@@ -1,0 +1,6 @@
+{
+  "site": {"name": "Caps Canaveral", "prefix": "caps-canaveral", "repo": "https://github.com/w0ts/caps-canaveral"},
+  "build": [
+    {"copy": "site/", "why": "the user page (the README is for developers); the w0ts header goes into <!--w0ts:header-->"}
+  ]
+}
