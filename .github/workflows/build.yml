@@ -10,17 +10,11 @@ permissions:
 
 jobs:
   test:
-    # Pushes to main build on the w0ts org's runner on the User's Mac (labels self-hosted, macOS), like the
-    # release. Pull requests stay on a GitHub-hosted Mac: the repo is public, and a pull request's code must
-    # never run on that machine. Forks build on GitHub-hosted Macs too.
-    runs-on: ${{ github.repository_owner == 'w0ts' && github.event_name == 'push' && fromJSON('["self-hosted","macOS"]') || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      # Someone works on that Mac: lowest priority, half the cores.
-      - name: Tools
-        run: echo "JOBS=$(( $(sysctl -n hw.ncpu) / 2 ))" >> "$GITHUB_ENV"
       - name: Tests
-        run: nice -n 19 swift test -j "$JOBS"
+        run: swift test
       - name: Universal release build
-        run: nice -n 19 scripts/make-app.sh build --universal
+        run: scripts/make-app.sh build --universal
