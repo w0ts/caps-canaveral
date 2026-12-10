@@ -62,7 +62,7 @@ sign_app() {
 }
 
 notarize() {
-    local upload="$target" work result id status
+    local upload="$target" work result id status attempt
     work="$(mktemp -d)"
     # The notary service takes a zip, a disk image or an installer package.
     if [[ "$kind" == app ]]; then
@@ -71,9 +71,22 @@ notarize() {
     fi
     echo "Sending $(basename "$upload") to the notary service"
     result="$work/result.json"
-    /usr/bin/xcrun notarytool submit "$upload" \
-        --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" \
-        --wait --output-format json > "$result"
+    # notarytool exits non-zero when it cannot reach Apple (a rejected submission exits 0 with its status in
+    # the JSON). The service times out for a minute now and then (2026-12-10): try three times before giving up.
+    for attempt in 1 2 3; do
+        if /usr/bin/xcrun notarytool submit "$upload" \
+            --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" \
+            --wait --output-format json > "$result"; then
+            break
+        fi
+        if [[ $attempt == 3 ]]; then
+            rm -rf "$work"
+            echo "error: could not reach the notary service after 3 attempts" >&2
+            exit 1
+        fi
+        echo "The notary service did not answer (attempt $attempt of 3), trying again in 30 seconds"
+        sleep 30
+    done
     id="$(/usr/bin/plutil -extract id raw -o - "$result")"
     status="$(/usr/bin/plutil -extract status raw -o - "$result")"
     echo "Submission $id: $status"
