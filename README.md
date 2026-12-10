@@ -1,74 +1,64 @@
 # Caps Canaveral
 
-An ultra-light app launcher for macOS. Press **Caps Lock**, type a few letters, press **Return**.
+> ## [→ w0ts.github.io/caps-canaveral](https://w0ts.github.io/caps-canaveral/)
+> **What Caps Canaveral is, how to install and use it: on the site.**
+> This README is for developers.
 
-- **Apps and System Settings only.** No files, no web, no calculator: it lists the `.app` bundles in
-  `/Applications`, `/System/Applications`, `~/Applications` (and their subfolders) plus Finder, and the System
-  Settings panes ("priv" finds Privacy & Security).
-- **Fast mode.** Hold Caps Lock, type, let go: the selected entry opens without Return. Esc cancels. A short
-  tap keeps the launcher open, as before. It can be switched off in the menu.
-- **It learns.** The app you open after typing some letters is remembered for exactly those letters. Next time
-  it is first in the list and already selected, so the same letters + Return open it again. Longer text falls
-  back to the pick of its longest remembered prefix, as long as that app still matches what you type. The last
-  pick wins.
-- **Caps Lock is taken over** on every keyboard while the app runs: it no longer types capitals. Quitting the
-  app gives Caps Lock back.
+A macOS menu bar app (Swift 6, AppKit, no dependencies): Caps Lock opens a launcher for apps and System Settings
+panes that remembers what was picked for each typed text. MIT.
 
-## Keys
+## Layout
 
-| Key | Does |
-| --- | --- |
-| Caps Lock (or ⌘ Space, see below) | open / close the launcher |
-| hold Caps Lock, type, let go | open the selected entry at once (fast mode) |
-| ↓ ↑ or Tab / ⇧ Tab | move the selection |
-| Return or a click | open the selected app |
-| Esc, or a click elsewhere | close |
-
-## Settings (menu bar icon)
-
-- **Open with**: Caps Lock, ⌘ Space (Caps Lock then does nothing), or both. For ⌘ Space, turn off Spotlight's
-  own shortcut in System Settings › Keyboard › Keyboard Shortcuts › Spotlight; the menu warns while it is on.
-- **Fast Mode**: on by default.
-- **Open at Login**.
-- **Forget Learned Picks**.
-
-## How it works
-
-- Caps Lock is remapped to F18 with `hidutil property --set` (the mechanism behind the Modifier Keys setting),
-  re-applied when a keyboard is connected and after sleep, and cleared on quit. This replaces any other
-  `UserKeyMapping` set with `hidutil` while the app runs.
-- The launcher key is a Carbon global hot key (F18 and/or ⌘ Space). No Accessibility or Input Monitoring
-  permission is needed.
-- System Settings panes are the ExtensionKit extensions in `/System/Library/ExtensionKit/Extensions` that plug
-  into System Settings; each opens with `x-apple.systempreferences:<its bundle id>`.
-- Fast mode uses the hot key's release event (Carbon reports both press and release).
-- Learned picks are a small JSON file: `~/Library/Application Support/Caps Canaveral/picks.json`.
-
-## Install
-
-Download the `.dmg` from the [latest release](https://github.com/w0ts/caps-canaveral/releases/latest), drag the app
-into Applications, open it. It updates itself from GitHub releases (menu: **Update to …**, **Check for Updates**).
+| Path | What |
+|---|---|
+| `Sources/CapsCanaveralCore/` | Pure logic, unit-tested: app and settings-pane index, matching, ranking, learned picks, key-mapping parsing, update check |
+| `Sources/CapsCanaveral/` | The app: Caps Lock remap, hot keys, launcher panel, menu, self-update |
+| `Tests/CapsCanaveralCoreTests/` | Tests of the core (`swift test`) |
+| `Resources/` | `Info.plist` (the version lives here) and the app icon |
+| `packaging/macos/` | Signing and notarization (`sign.sh`), the CI keychain (`keychain.sh`), the disk image (`dmg/`), the icon drawing (`icon/`) |
+| `scripts/` | `make-app.sh` (wraps the binary in an .app), `package.sh` (the release build) |
+| `site/`, `site.json` | The user site, laid out by the shared w0ts site builder and deployed by `.github/workflows/pages.yml` |
 
 ## Build
 
-Needs macOS 26 and Xcode (Swift 6.2+).
+macOS 26 and Xcode (Swift 6.2+).
 
 ```bash
-swift test            # matching, memory, key mapping, update-check logic
+swift test            # the core
 ./build.sh            # this Mac only, signed ad hoc: installs to ~/Applications and relaunches
-scripts/package.sh    # universal release: signed app, .dmg and .zip in dist/ (see the script for its env)
+scripts/package.sh    # universal release: signed app, .dmg and .zip in dist/ (see the script for its environment)
 ```
+
+An ad hoc build cannot update itself (the updater only installs builds signed by the running app's team).
 
 ## Release
 
-Set `CFBundleShortVersionString` in `Resources/Info.plist`, commit, then push a tag `vX.Y.Z` with the same
-version. `.github/workflows/release.yml` builds, signs with the Developer ID, notarizes, and publishes the `.dmg`
-(for people) and the `.zip` (for the app's updater) with their `.sha256` files. It uses the w0ts org
-secrets (set once for all repos by `macos/set-signing-secrets.sh` in github-runners).
+Set `CFBundleShortVersionString` (and bump `CFBundleVersion`) in `Resources/Info.plist`, commit, then push a tag
+`vX.Y.Z` with the same version. `.github/workflows/release.yml` runs on the w0ts org's Mac runner: it builds the
+universal app, signs it with the Developer ID, notarizes the app and the disk image, and publishes the `.dmg` (for
+people) and the `.zip` (for the app's updater) with their `.sha256` files. The signing secrets are the w0ts org
+secrets, set once for all repos by `macos/set-signing-secrets.sh` in the github-runners repo.
 
+The disk image is laid out by create-dmg through Finder, so a Finder window shows on the runner for a few seconds.
 The app icon and the disk image background are drawn by `packaging/macos/icon/make-icon.sh` and
 `packaging/macos/dmg/render-background.swift`; their outputs are committed.
 
-## License
+## How it works
 
-MIT, © 2026 w0ts.
+- **Caps Lock** is remapped to F18 with `hidutil property --set UserKeyMapping` (the mechanism behind the Modifier
+  Keys setting), re-applied when a keyboard is connected and after sleep, and cleared on quit. The app never touches
+  a `UserKeyMapping` it did not set, and a small watchdog shell clears the mapping if the app dies without quitting.
+- **Hot keys** are Carbon `RegisterEventHotKey` keys (F18 and/or ⌘ Space): no Accessibility or Input Monitoring
+  permission. Fast mode acts on the hot key's release event; a held hot key does not repeat.
+- **The panel** is a borderless non-activating `NSPanel`, so the app the user was in stays frontmost. Its blur is
+  clipped with a mask image, which also gives the window shadow its rounded shape.
+- **The index** is a plain directory listing of `/Applications`, `/System/Applications`, `~/Applications` (three
+  levels deep) plus Finder, refreshed in the background each time the launcher opens. System Settings panes are the
+  ExtensionKit extensions in `/System/Library/ExtensionKit/Extensions` whose extension point is
+  `com.apple.Settings.extension.ui`; each opens with `x-apple.systempreferences:<its bundle id>`.
+- **Ranking**: exact name, name prefix, word prefix, initials, substring, letters in order. The pick for exactly the
+  typed text comes first; a pick for a shorter prefix carries over only while the app still matches strongly
+  (initials or better).
+- **Learned picks** are a JSON file: `~/Library/Application Support/Caps Canaveral/picks.json`.
+- **Updates**: the app asks GitHub for the latest release every six hours, and installs the release's `.zip` only
+  when its checksum matches GitHub's digest and the app inside is signed by the running app's team.
