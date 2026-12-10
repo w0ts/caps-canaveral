@@ -55,8 +55,8 @@ scripts/package.sh    # universal release: signed app, .dmg and .zip in dist/ (s
 
 Set `CFBundleShortVersionString` in `Resources/Info.plist`, commit, then push a tag `vX.Y.Z` with the same
 version. `.github/workflows/release.yml` builds, signs with the Developer ID, notarizes, and publishes the `.dmg`
-(for people) and the `.zip` (for the app's updater) with their `.sha256` files. It needs the repository secrets
-listed at the top of the workflow (the same ones as Claude Voice and Fades).
+(for people) and the `.zip` (for the app's updater) with their `.sha256` files. It uses the w0ts org
+secrets (set once for all repos by `macos/set-signing-secrets.sh` in github-runners).
 
 The app icon and the disk image background are drawn by `packaging/macos/icon/make-icon.sh` and
 `packaging/macos/dmg/render-background.swift`; their outputs are committed.
