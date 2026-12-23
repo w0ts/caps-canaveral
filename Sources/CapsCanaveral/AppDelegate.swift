@@ -1,4 +1,5 @@
 import AppKit
+import AppUpdater
 import CapsCanaveralCore
 
 @MainActor
@@ -8,7 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var apps: [AppEntry] = []
     let launcher = LauncherController()
     let remapper = CapsLockRemapper()
-    let updater = Updater()
+    let updater = Updater(
+        UpdateSource(name: "Caps Canaveral", repo: "w0ts/caps-canaveral", zipPrefix: "Caps-Canaveral-")
+    )
     var hotKeys: HotKeyCenter?
     var refusedKeys: [HotKey] = []
     var remapProblem: String?

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local development build: builds Caps Canaveral for this Mac, signs it ad hoc, installs it to ~/Applications and
-# relaunches it. Releases (universal, Developer ID, notarized, DMG) come from scripts/package.sh.
+# relaunches it. Releases (universal, Developer ID, notarized, DMG) come from scripts/build-release.sh.
 # Usage: ./build.sh             build + install + (re)launch
 #        ./build.sh --no-launch build + install only
 set -euo pipefail

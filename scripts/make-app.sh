@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the release binary and wraps it in "Caps Canaveral.app" inside <out-dir>. Unsigned: build.sh signs ad hoc,
-# scripts/package.sh signs with the Developer ID.
+# scripts/build-release.sh signs with the Developer ID.
 #   scripts/make-app.sh <out-dir>              this Mac's architecture (quick local builds)
 #   scripts/make-app.sh <out-dir> --universal  Apple silicon + Intel (releases)
 set -euo pipefail

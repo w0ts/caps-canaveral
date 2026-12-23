@@ -1,0 +1,15 @@
+{
+  "originHash" : "220aedc400f0fe0719281b078b6e5a8d23f9aa088c96f2913db9f868bcf5b787",
+  "pins" : [
+    {
+      "identity" : "mac-app-kit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/w0ts/mac-app-kit",
+      "state" : {
+        "revision" : "06371031e67af77347f7b3f147df1f95f646dafc",
+        "version" : "1.0.1"
+      }
+    }
+  ],
+  "version" : 3
+}

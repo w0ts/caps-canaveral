@@ -1,0 +1,10 @@
+{
+  "name": "Caps Canaveral",
+  "app": "build/release/Caps Canaveral.app",
+  "file": "Caps-Canaveral-v{version}",
+  "dmg": {
+    "accent": "#ff6b3d",
+    "icon": "AppIcon.icns",
+    "hint": "Drag the app into Applications, then press Caps Lock."
+  }
+}
