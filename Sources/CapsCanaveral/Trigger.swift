@@ -38,20 +38,24 @@ enum Trigger: String, CaseIterable, Sendable {
     var usesCommandSpace: Bool { hotKeys.contains(.commandSpace) }
 }
 
+@MainActor
 enum Preferences {
+    /// Where the settings live. A host app (Brol) points this at Caps Canaveral's own domain, so both share them.
+    static var defaults: UserDefaults = .standard
+
     private static let triggerKey = "trigger"
 
     private static let fastModeKey = "fastMode"
 
     /// Hold Caps Lock, type, let go: the selection opens without Return. On unless the User switched it off.
     static var fastMode: Bool {
-        get { UserDefaults.standard.object(forKey: fastModeKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: fastModeKey) }
+        get { defaults.object(forKey: fastModeKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: fastModeKey) }
     }
 
     static var trigger: Trigger {
-        get { UserDefaults.standard.string(forKey: triggerKey).flatMap(Trigger.init(rawValue:)) ?? .capsLock }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: triggerKey) }
+        get { defaults.string(forKey: triggerKey).flatMap(Trigger.init(rawValue:)) ?? .capsLock }
+        set { defaults.set(newValue.rawValue, forKey: triggerKey) }
     }
 }
 

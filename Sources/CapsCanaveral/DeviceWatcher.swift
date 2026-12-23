@@ -42,6 +42,19 @@ final class DeviceWatcher {
         Self.drain(iterator) // arms the notification; devices present at launch are already covered
     }
 
+    /// Ends the notifications; the watcher may be released afterwards.
+    func stop() {
+        pending?.cancel()
+        pending = nil
+        if iterator != 0 {
+            IOObjectRelease(iterator)
+            iterator = 0
+        }
+        guard let port else { return }
+        IONotificationPortDestroy(port)
+        self.port = nil
+    }
+
     private func deviceAppeared() {
         pending?.cancel()
         let work = DispatchWorkItem { [weak self] in

@@ -13,7 +13,7 @@ enum HotKeyError: Error, CustomStringConvertible {
 /// Reports both the press and the release of each key (the release is what fast mode acts on).
 @MainActor
 final class HotKeyCenter {
-    private static let signature: OSType = 0x4361_7043 // 'CapC'
+    nonisolated private static let signature: OSType = 0x4361_7043 // 'CapC'
     private var registered: [(ref: EventHotKeyRef, key: HotKey)] = []
     private var keysByID: [UInt32: HotKey] = [:]
     private var handler: EventHandlerRef?
@@ -40,6 +40,8 @@ final class HotKeyCenter {
                     nil, MemoryLayout<EventHotKeyID>.size, nil, &id
                 )
                 guard read == noErr else { return read }
+                // The process may hold other hot keys (Caps Canaveral inside Brol): leave theirs to their handler.
+                guard id.signature == HotKeyCenter.signature else { return OSStatus(eventNotHandledErr) }
                 let released = GetEventKind(event) == UInt32(kEventHotKeyReleased)
                 let keyID = id.id
                 MainActor.assumeIsolated {
