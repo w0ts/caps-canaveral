@@ -7,6 +7,8 @@ final class ResultRowView: FlippedView {
     private let nameLabel = NSTextField(labelWithString: "")
     private let folderLabel = NSTextField(labelWithString: "")
     var onClick: (() -> Void)?
+    /// Right click, or click with Control held.
+    var onMenu: ((NSEvent) -> Void)?
 
     var isSelected = false {
         didSet { updateColors() }
@@ -48,7 +50,16 @@ final class ResultRowView: FlippedView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        onClick?()
+        event.modifierFlags.contains(.control) ? onMenu?(event) : onClick?()
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        onMenu?(event)
+    }
+
+    /// The icon and the labels would otherwise take the clicks on them.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
     }
 
     private func updateColors() {

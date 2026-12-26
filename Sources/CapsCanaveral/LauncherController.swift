@@ -21,6 +21,7 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
     private let rows: [ResultRowView]
     private var results: [AppEntry] = []
     private var selection = 0
+    private var isMenuOpen = false
 
     /// Current app list and memory, read on every keystroke.
     var apps: () -> [AppEntry] = { [] }
@@ -57,7 +58,7 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
     /// Returns false, leaving the launcher open, when there is nothing to open yet.
     @discardableResult
     func openSelectionIfTyped() -> Bool {
-        guard isVisible, !field.stringValue.trimmingCharacters(in: .whitespaces).isEmpty,
+        guard isVisible, !isMenuOpen, !field.stringValue.trimmingCharacters(in: .whitespaces).isEmpty,
               results.indices.contains(selection)
         else { return false }
         open(at: selection)
@@ -105,6 +106,7 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
         content.addSubview(separator)
         for (index, row) in rows.enumerated() {
             row.onClick = { [weak self] in self?.open(at: index) }
+            row.onMenu = { [weak self] event in self?.showMenu(at: index, for: event) }
             content.addSubview(row)
         }
         panel.contentView = background
@@ -137,10 +139,43 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSWindowDelegate 
 
     private func open(at index: Int) {
         guard results.indices.contains(index) else { return }
-        let app = results[index]
+        open(results[index])
+    }
+
+    private func open(_ app: AppEntry) {
         let typed = field.stringValue
         hide()
         onOpen(app, typed)
+    }
+
+    // MARK: - Right-click menu
+
+    private func showMenu(at index: Int, for event: NSEvent) {
+        guard results.indices.contains(index) else { return }
+        selection = index
+        updateSelection()
+        let app = results[index]
+        let resultMenu = ResultMenu(for: app) { [weak self] action in self?.perform(action, on: app) }
+        isMenuOpen = true
+        defer { isMenuOpen = false }
+        // Returns once the menu is closed, so `resultMenu` lives as long as its items need it.
+        withExtendedLifetime(resultMenu) {
+            NSMenu.popUpContextMenu(resultMenu.menu, with: event, for: rows[index])
+        }
+    }
+
+    private func perform(_ action: ResultAction, on app: AppEntry) {
+        switch action {
+        case .open:
+            open(app)
+        case .showInFinder:
+            hide()
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: app.path)])
+        case .copyPath:
+            hide()
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(app.path, forType: .string)
+        }
     }
 
     // MARK: - Layout
